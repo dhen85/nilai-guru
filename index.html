@@ -95,7 +95,8 @@
           LogOut: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>,
           Target: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>,
           Trash: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>,
-          Refresh: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          Refresh: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>,
+          Smile: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
         };
 
         const Modal = ({ isOpen, onClose, title, children }) => {
@@ -128,7 +129,6 @@
             setTimeout(() => setToastMessage(''), 3000);
           };
 
-          // Global Data States (Hanya Master Data untuk menghemat kuota Read)
           const [settings, setSettings] = useState({ 
             schoolName: "SMA Negeri 1 Nusantara", 
             address: "Jl. Pendidikan No. 1", 
@@ -172,7 +172,6 @@
           }, []);
 
           const setupSubscriptions = () => {
-            // Subscribe HANYA ke master data. Data transaksional (grades, remedials) difetch secara lokal.
             const collections = [
               { name: 'settings', setter: (data) => { if (data.length > 0) setSettings(prev => ({...prev, ...data[0]})) } },
               { name: 'classes', setter: setClasses },
@@ -411,7 +410,7 @@
 
               <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
                 <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><Icons.Settings/> Bobot Presentase Nilai Akhir</h3>
-                <p className="text-sm text-gray-500 mb-4">Total bobot harus 100%. SLM (Sumatif Lingkup Materi) adalah gabungan rata-rata Tugas, Keterampilan, dan Sumatif Harian.</p>
+                <p className="text-sm text-gray-500 mb-4">Total bobot harus 100%. SLM adalah gabungan rata-rata Tugas, Keterampilan, Sikap, dan Sumatif Harian.</p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
                     <label className="block text-sm font-bold text-blue-800 mb-1">Bobot SLM (%)</label>
@@ -451,11 +450,9 @@
           const [modalOpen, setModalOpen] = useState(false);
           const [editModalOpen, setEditModalOpen] = useState(false);
           
-          // State Siswa/Mapel
           const [newItem, setNewItem] = useState({ name: '', className: '' });
           const [editItem, setEditItem] = useState(null);
 
-          // State Guru (Advanced Assignments)
           const [teacherForm, setTeacherForm] = useState({ name: '', nip: '', username: '', password: '', assignments: [] });
           const [currentAssign, setCurrentAssign] = useState({ subjectId: '', classIds: [] });
 
@@ -580,7 +577,6 @@
           if (activeSubTab === 'students' && filterClass) {
              filteredData = filteredData.filter(s => s.classId === filterClass);
           }
-          // Sort nama abjad
           filteredData = [...filteredData].sort((a,b) => (a.name || '').localeCompare(b.name || ''));
 
           const indexOfLastItem = currentPage * itemsPerPage;
@@ -696,7 +692,6 @@
                 )}
               </div>
 
-              {}
               <Modal isOpen={modalOpen || editModalOpen} onClose={() => { setModalOpen(false); setEditModalOpen(false); }} title={`${editModalOpen ? 'Edit' : 'Tambah'} Data ${subTabs.find(t=>t.id===activeSubTab)?.label.replace('Data ', '')}`}>
                 <div className="space-y-4">
                   {activeSubTab !== 'teachers' && (
@@ -744,11 +739,9 @@
                           </div>
                         </div>
 
-                        {/* Beban Mengajar Section */}
                         <div className="pt-4 border-t border-gray-200 mt-4">
                            <label className="block text-sm font-bold text-gray-800 mb-2">Beban Mengajar (Hak Akses)</label>
                            
-                           {/* List Assigned */}
                            <div className="space-y-2 mb-4">
                               {teacherForm.assignments.map((asgn, idx) => (
                                  <div key={idx} className="bg-indigo-50 border border-indigo-100 p-2 rounded-lg flex justify-between items-start text-sm">
@@ -761,7 +754,6 @@
                               ))}
                            </div>
 
-                           {/* Add New Assignment */}
                            <div className="bg-gray-50 border border-gray-200 p-3 rounded-xl space-y-3">
                               <div>
                                  <select className="w-full text-sm border border-gray-300 rounded p-2 outline-none"
@@ -819,12 +811,13 @@
                 if (classSubjectGrades.length > 0) {
                   const teacher = teachers.find(t => (t.assignments || []).some(a => a.subjectId === s.id && a.classIds.includes(c.id)));
                   
-                  let maxT = 0, maxK = 0, maxS = 0;
+                  let maxT = 0, maxK = 0, maxSikap = 0, maxS = 0;
                   let hasSts = false, hasSas = false;
                   
                   classSubjectGrades.forEach(g => {
                       if(g.tugas && g.tugas.length > maxT) maxT = g.tugas.length;
                       if(g.keterampilan && g.keterampilan.length > maxK) maxK = g.keterampilan.length;
+                      if(g.sikap && g.sikap.length > maxSikap) maxSikap = g.sikap.length;
                       if(g.slm && g.slm.length > maxS) maxS = g.slm.length;
                       if(g.sts !== null && g.sts !== undefined && g.sts !== '') hasSts = true;
                       if(g.sas !== null && g.sas !== undefined && g.sas !== '') hasSas = true;
@@ -833,7 +826,8 @@
                   const inputtedItems = [];
                   for(let i=1; i<=maxT; i++) inputtedItems.push(`Tugas ${i}`);
                   for(let i=1; i<=maxK; i++) inputtedItems.push(`Ket ${i}`);
-                  for(let i=1; i<=maxS; i++) inputtedItems.push(`SLM ${i}`);
+                  for(let i=1; i<=maxSikap; i++) inputtedItems.push(`Sikap ${i}`);
+                  for(let i=1; i<=maxS; i++) inputtedItems.push(`Sum.Harian ${i}`);
                   if(hasSts) inputtedItems.push('STS');
                   if(hasSas) inputtedItems.push('SAS');
 
@@ -863,7 +857,6 @@
                    </div>
                 </div>
                 
-                {/* Header Print */}
                 <div className="hidden print:block text-center mb-6 border-b-2 border-gray-800 pb-4">
                    <h2 className="text-xl font-bold uppercase">Laporan Monitoring Penginputan Nilai</h2>
                    <p className="text-sm text-gray-600">Terpantau oleh Sistem EduGrade</p>
@@ -921,13 +914,15 @@
 
           const avgTugas = safeAvg(gradeData.tugas);
           const avgKeterampilan = safeAvg(gradeData.keterampilan);
-          const avgSLM = safeAvg(gradeData.slm);
+          const avgSikap = safeAvg(gradeData.sikap); // Tambahan Sikap
+          const avgHarian = safeAvg(gradeData.slm);  // Sumatif Harian
 
           let nlmTotal = 0;
           let nlmCount = 0;
           if (avgTugas > 0) { nlmTotal += avgTugas; nlmCount++; }
           if (avgKeterampilan > 0) { nlmTotal += avgKeterampilan; nlmCount++; }
-          if (avgSLM > 0) { nlmTotal += avgSLM; nlmCount++; }
+          if (avgSikap > 0) { nlmTotal += avgSikap; nlmCount++; }
+          if (avgHarian > 0) { nlmTotal += avgHarian; nlmCount++; }
           
           const finalNlm = nlmCount > 0 ? (nlmTotal / nlmCount) : 0;
           const sts = Number(gradeData.sts) || 0;
@@ -947,7 +942,6 @@
           const [grades, setGrades] = useState([]);
           const [loadingGrades, setLoadingGrades] = useState(false);
 
-          // Fetch Lokal Khusus Kelas yang Dipilih
           useEffect(() => {
              if (!selectedClass) { setGrades([]); return; }
              setLoadingGrades(true);
@@ -959,15 +953,14 @@
              });
           }, [selectedClass, selectedSubject]);
 
-          // Filter data berdasarkan currentTeacher (Jika diakses oleh Guru)
           const availableSubjects = useMemo(() => {
-            if (!currentTeacher) return subjects; // Admin melihat semua
+            if (!currentTeacher) return subjects; 
             const assignedSubjectIds = [...new Set((currentTeacher.assignments || []).map(a => a.subjectId))];
             return subjects.filter(s => assignedSubjectIds.includes(s.id));
           }, [subjects, currentTeacher]);
 
           const availableClasses = useMemo(() => {
-            if (!currentTeacher) return classes; // Admin melihat semua
+            if (!currentTeacher) return classes; 
             if (selectedSubject) {
                 const assignedClassIds = (currentTeacher.assignments || []).find(a => a.subjectId === selectedSubject)?.classIds || [];
                 return classes.filter(c => assignedClassIds.includes(c.id));
@@ -976,7 +969,6 @@
             return classes.filter(c => allAssignedClassIds.includes(c.id));
           }, [classes, currentTeacher, selectedSubject]);
 
-          // Urutkan siswa sesuai abjad
           const classStudents = useMemo(() => students.filter(s => s.classId === selectedClass).sort((a,b) => (a.name||'').localeCompare(b.name||'')), [students, selectedClass]);
           
           const isMapelLeger = !!selectedSubject;
@@ -997,9 +989,21 @@
                    return valid.length ? valid.map(Number).reduce((a,b)=>a+b,0)/valid.length : 0;
                 };
                 
+                const avgT = avg(gradeRecord.tugas);
+                const avgK = avg(gradeRecord.keterampilan);
+                const avgSikap = avg(gradeRecord.sikap);
+                const avgHarian = avg(gradeRecord.slm);
+                let nlmTotal = 0, nlmCount = 0;
+                if(avgT > 0) { nlmTotal += avgT; nlmCount++; }
+                if(avgK > 0) { nlmTotal += avgK; nlmCount++; }
+                if(avgSikap > 0) { nlmTotal += avgSikap; nlmCount++; }
+                if(avgHarian > 0) { nlmTotal += avgHarian; nlmCount++; }
+                const finalSLM = nlmCount > 0 ? (nlmTotal / nlmCount) : 0;
+
                 const finalGrade = calculateFinalGrade(gradeRecord, settings);
+                
                 studentGrades['detail'] = {
-                  tugas: avg(gradeRecord.tugas), ket: avg(gradeRecord.keterampilan), slm: avg(gradeRecord.slm),
+                  tugas: avgT, ket: avgK, sikap: avgSikap, harian: avgHarian, slm: finalSLM,
                   sts: Number(gradeRecord.sts)||0, sas: Number(gradeRecord.sas)||0, final: finalGrade
                 };
                 total = finalGrade;
@@ -1017,7 +1021,6 @@
           }, [selectedClass, selectedSubject, classStudents, grades, renderSubjects, settings, isMapelLeger]);
 
           const selectedTeacher = isMapelLeger ? teachers?.find(t => (t.assignments||[]).some(a=>a.subjectId === selectedSubject && a.classIds.includes(selectedClass))) : null;
-          // Sort objectives by creation time for the PDF report
           const subjectObjectives = isMapelLeger ? objectives?.filter(o => o.subjectId === selectedSubject && o.classId === selectedClass).sort((a,b) => (a.createdAt||0) - (b.createdAt||0)) : [];
 
           return (
@@ -1072,7 +1075,9 @@
                             <th className="border border-gray-800 p-2 font-bold min-w-[200px] text-left">Nama Siswa</th>
                             <th className="border border-gray-800 p-2 font-bold text-center">Rata² Tugas</th>
                             <th className="border border-gray-800 p-2 font-bold text-center">Rata² Ket.</th>
-                            <th className="border border-gray-800 p-2 font-bold text-center">Rata² SLM</th>
+                            <th className="border border-gray-800 p-2 font-bold text-center">Rata² Sikap</th>
+                            <th className="border border-gray-800 p-2 font-bold text-center">Rata² Sum.Harian</th>
+                            <th className="border border-gray-800 p-2 font-bold text-center bg-blue-100">Nilai SLM</th>
                             <th className="border border-gray-800 p-2 font-bold text-center">STS</th>
                             <th className="border border-gray-800 p-2 font-bold text-center">SAS</th>
                             <th className="border border-gray-800 p-2 font-bold text-center">Nilai Akhir</th>
@@ -1095,7 +1100,7 @@
                       </thead>
                       <tbody>
                         {legerData.length === 0 ? (
-                          <tr><td colSpan={isMapelLeger ? 9 : renderSubjects.length + 5} className="p-4 text-center border border-gray-800">Tidak ada data siswa</td></tr>
+                          <tr><td colSpan={isMapelLeger ? 11 : renderSubjects.length + 5} className="p-4 text-center border border-gray-800">Tidak ada data siswa</td></tr>
                         ) : (
                           legerData.map((row, idx) => (
                             <tr key={row.student.id}>
@@ -1105,10 +1110,12 @@
                                 <>
                                   <td className="border border-gray-800 p-2 text-center">{row.grades.detail.tugas.toFixed(0)}</td>
                                   <td className="border border-gray-800 p-2 text-center">{row.grades.detail.ket.toFixed(0)}</td>
-                                  <td className="border border-gray-800 p-2 text-center">{row.grades.detail.slm.toFixed(0)}</td>
+                                  <td className="border border-gray-800 p-2 text-center">{row.grades.detail.sikap.toFixed(0)}</td>
+                                  <td className="border border-gray-800 p-2 text-center">{row.grades.detail.harian.toFixed(0)}</td>
+                                  <td className="border border-gray-800 p-2 text-center font-bold bg-blue-50">{row.grades.detail.slm.toFixed(0)}</td>
                                   <td className="border border-gray-800 p-2 text-center">{row.grades.detail.sts.toFixed(0)}</td>
                                   <td className="border border-gray-800 p-2 text-center">{row.grades.detail.sas.toFixed(0)}</td>
-                                  <td className="border border-gray-800 p-2 text-center font-bold bg-blue-50">{row.grades.detail.final.toFixed(0)}</td>
+                                  <td className="border border-gray-800 p-2 text-center font-bold bg-gray-100">{row.grades.detail.final.toFixed(0)}</td>
                                 </>
                               ) : (
                                 renderSubjects.map(sub => (
@@ -1127,7 +1134,6 @@
                     </table>
                   </div>
 
-                  {}
                   <div className={`mt-16 flex ${isMapelLeger ? 'justify-between' : 'justify-end'} print:flex break-inside-avoid`}>
                     <div className="text-center w-auto px-4">
                       <p>Mengetahui,</p>
@@ -1166,14 +1172,15 @@
           );
         }
 
-        function TeacherPortal({ settings, classes, subjects, students, objectives, teachers, kktps, currentTeacher, showToast, onLogout }) {
+        function TeacherPortal({ settings, classes, subjects, students, objectives, kktps, teachers, currentTeacher, showToast, onLogout }) {
           const [activeTab, setActiveTab] = useState('tp');
           
           const navItems = [
             { id: 'tp', label: 'TP dan KKTP', icon: Icons.Target },
             { id: 'input_tugas', label: 'Nilai Tugas', icon: Icons.Book },
             { id: 'input_ket', label: 'Nilai Keterampilan', icon: Icons.Book },
-            { id: 'input_slm', label: 'Nilai SLM', icon: Icons.Book },
+            { id: 'input_sikap', label: 'Nilai Sikap', icon: Icons.Smile },
+            { id: 'input_slm', label: 'Nilai Sumatif Harian', icon: Icons.Book },
             { id: 'input_sts', label: 'Nilai STS', icon: Icons.Book },
             { id: 'input_sas', label: 'Nilai SAS', icon: Icons.Book },
             { id: 'remedial', label: 'Remedial (Otomatis)', icon: Icons.Plus },
@@ -1229,6 +1236,7 @@
                   {activeTab === 'tp' && <TeacherObjectives subjects={subjects} classes={classes} objectives={objectives} kktps={kktps} currentTeacher={currentTeacher} showToast={showToast} />}
                   {activeTab === 'input_tugas' && <TeacherInputGrades mode="tugas" settings={settings} classes={classes} subjects={subjects} students={students} objectives={objectives} kktps={kktps} currentTeacher={currentTeacher} showToast={showToast} />}
                   {activeTab === 'input_ket' && <TeacherInputGrades mode="keterampilan" settings={settings} classes={classes} subjects={subjects} students={students} objectives={objectives} kktps={kktps} currentTeacher={currentTeacher} showToast={showToast} />}
+                  {activeTab === 'input_sikap' && <TeacherInputGrades mode="sikap" settings={settings} classes={classes} subjects={subjects} students={students} objectives={objectives} kktps={kktps} currentTeacher={currentTeacher} showToast={showToast} />}
                   {activeTab === 'input_slm' && <TeacherInputGrades mode="slm" settings={settings} classes={classes} subjects={subjects} students={students} objectives={objectives} kktps={kktps} currentTeacher={currentTeacher} showToast={showToast} />}
                   {activeTab === 'input_sts' && <TeacherInputGrades mode="sts" settings={settings} classes={classes} subjects={subjects} students={students} objectives={objectives} kktps={kktps} currentTeacher={currentTeacher} showToast={showToast} />}
                   {activeTab === 'input_sas' && <TeacherInputGrades mode="sas" settings={settings} classes={classes} subjects={subjects} students={students} objectives={objectives} kktps={kktps} currentTeacher={currentTeacher} showToast={showToast} />}
@@ -1246,10 +1254,9 @@
           const [selectedClass, setSelectedClass] = useState('');
           const [objectiveText, setObjectiveText] = useState('');
           
-          const [kktpForm, setKktpForm] = useState({ kktp: 75, aMin: 92, aMax: 100, bMin: 84, bMax: 91, cMin: 75, cMax: 83, dMax: 74, docId: null });
+          const [kktpForm, setKktpForm] = useState({ kktp: 75, aMin: 92, aMax: 100, bMin: 84, bMax: 91, cMin: 75, cMax: 83, dMax: 74 });
           const [savingKktp, setSavingKktp] = useState(false);
 
-          // Filtering Dropdown (Dependent Assignment)
           const availableSubjects = useMemo(() => {
              const assignedIds = [...new Set((currentTeacher?.assignments || []).map(a => a.subjectId))];
              return subjects.filter(s => assignedIds.includes(s.id));
@@ -1268,14 +1275,14 @@
           useEffect(() => {
              if (selectedClass && selectedSubject) {
                 const setting = kktps.find(k => k.classId === selectedClass && k.subjectId === selectedSubject);
-                if (setting) {
+                if (setting && setting.aMin !== undefined) {
                    setKktpForm({
                       kktp: setting.kktp, aMin: setting.aMin, aMax: setting.aMax,
                       bMin: setting.bMin, bMax: setting.bMax, cMin: setting.cMin, cMax: setting.cMax,
-                      dMax: setting.dMax, docId: setting.id
+                      dMax: setting.dMax
                    });
                 } else {
-                   setKktpForm({ kktp: 75, aMin: 92, aMax: 100, bMin: 84, bMax: 91, cMin: 75, cMax: 83, dMax: 74, docId: null });
+                   setKktpForm({ kktp: 75, aMin: 92, aMax: 100, bMin: 84, bMax: 91, cMin: 75, cMax: 83, dMax: 74 });
                 }
              }
           }, [selectedClass, selectedSubject, kktps]);
@@ -1292,14 +1299,15 @@
              if (!selectedClass || !selectedSubject) return;
              setSavingKktp(true);
              try {
+                // Gunakan setDoc ke ID spesifik untuk menghindari duplikasi doc dan kebingungan data (Isu rentang reset)
+                const docId = `${selectedClass}_${selectedSubject}`;
                 const payload = {
                    classId: selectedClass, subjectId: selectedSubject, kktp: Number(kktpForm.kktp), 
                    aMin: Number(kktpForm.aMin), aMax: Number(kktpForm.aMax), bMin: Number(kktpForm.bMin), 
                    bMax: Number(kktpForm.bMax), cMin: Number(kktpForm.cMin), cMax: Number(kktpForm.cMax), dMax: Number(kktpForm.dMax)
                 };
-                if (kktpForm.docId) await updateDoc(getDocRef('kktps', kktpForm.docId), payload);
-                else await addDoc(getColRef('kktps'), payload);
-                showToast("Pengaturan KKTP berhasil disimpan");
+                await setDoc(getDocRef('kktps', docId), payload, { merge: true });
+                showToast("Pengaturan KKTP berhasil disimpan. Data sekarang dikunci aman.");
              } catch (e) { console.error(e); }
              setSavingKktp(false);
           };
@@ -1429,13 +1437,12 @@
         function TeacherInputGrades({ mode, settings, classes, subjects, students, objectives, kktps, currentTeacher, showToast }) {
           const [selectedSubject, setSelectedSubject] = useState('');
           const [selectedClass, setSelectedClass] = useState('');
-          const [cols, setCols] = useState({ tugas: 1, keterampilan: 1, slm: 1 });
+          const [cols, setCols] = useState({ tugas: 1, keterampilan: 1, sikap: 1, slm: 1 });
           const [tempGrades, setTempGrades] = useState({});
           const [saving, setSaving] = useState(false);
           const [localGrades, setLocalGrades] = useState([]);
           const [localRemedials, setLocalRemedials] = useState([]);
 
-          // Filtering Dropdown (Dependent Assignment)
           const availableSubjects = useMemo(() => {
              const assignedIds = [...new Set((currentTeacher?.assignments || []).map(a => a.subjectId))];
              return subjects.filter(s => assignedIds.includes(s.id));
@@ -1447,7 +1454,6 @@
              return classes.filter(c => classIds.includes(c.id)).sort((a,b)=>a.name.localeCompare(b.name));
           }, [classes, currentTeacher, selectedSubject]);
 
-          // Fetch Lokal Data secara Real-Time Saat Kelas & Mapel Dipilih (Solusi Ketahanan Firebase)
           useEffect(() => {
              if (!selectedClass || !selectedSubject) return;
              const fetchLocal = async () => {
@@ -1462,7 +1468,6 @@
              fetchLocal();
           }, [selectedClass, selectedSubject]);
 
-          // Urut Abjad
           const classStudents = useMemo(() => students.filter(s => s.classId === selectedClass).sort((a,b) => (a.name||'').localeCompare(b.name||'')), [students, selectedClass]);
           
           const currentKktp = kktps.find(k => k.classId === selectedClass && k.subjectId === selectedSubject);
@@ -1480,17 +1485,17 @@
             if (!selectedClass || !selectedSubject) return;
             
             const newTemp = {};
-            let maxTugas = 1, maxKet = 1, maxSlm = 1;
+            let maxTugas = 1, maxKet = 1, maxSikap = 1, maxSlm = 1;
 
             classStudents.forEach(student => {
               const existing = localGrades.find(g => g.studentId === student.id);
               if (existing) {
-                // Konversi null kembali ke string kosong untuk UI input
                 const parseArr = (arr) => (arr||[]).map(v => v === null ? '' : v);
                 
                 newTemp[student.id] = {
                   tugas: parseArr(existing.tugas).length ? parseArr(existing.tugas) : [''],
                   keterampilan: parseArr(existing.keterampilan).length ? parseArr(existing.keterampilan) : [''],
+                  sikap: parseArr(existing.sikap).length ? parseArr(existing.sikap) : [''],
                   slm: parseArr(existing.slm).length ? parseArr(existing.slm) : [''],
                   sts: existing.sts || '',
                   sas: existing.sas || '',
@@ -1498,14 +1503,15 @@
                 };
                 maxTugas = Math.max(maxTugas, (existing.tugas || []).length);
                 maxKet = Math.max(maxKet, (existing.keterampilan || []).length);
+                maxSikap = Math.max(maxSikap, (existing.sikap || []).length);
                 maxSlm = Math.max(maxSlm, (existing.slm || []).length);
               } else {
-                newTemp[student.id] = { tugas: [''], keterampilan: [''], slm: [''], sts: '', sas: '' };
+                newTemp[student.id] = { tugas: [''], keterampilan: [''], sikap: [''], slm: [''], sts: '', sas: '' };
               }
             });
 
             setTempGrades(newTemp);
-            setCols({ tugas: Math.max(1, maxTugas), keterampilan: Math.max(1, maxKet), slm: Math.max(1, maxSlm) });
+            setCols({ tugas: Math.max(1, maxTugas), keterampilan: Math.max(1, maxKet), sikap: Math.max(1, maxSikap), slm: Math.max(1, maxSlm) });
           }, [selectedClass, selectedSubject, classStudents, localGrades]);
 
           const handleGradeChange = (studentId, category, index, value) => {
@@ -1533,7 +1539,6 @@
             try {
               const promises = classStudents.map(student => {
                 const data = tempGrades[student.id];
-                // Simpan '' sebagai null agar posisi index tidak bergeser di database
                 const cleanArr = (arr) => {
                    let lastValidIndex = -1;
                    for(let i=arr.length-1; i>=0; i--) { if(arr[i] !== '') { lastValidIndex = i; break; } }
@@ -1543,7 +1548,8 @@
 
                 const payload = {
                   studentId: student.id, classId: selectedClass, subjectId: selectedSubject,
-                  tugas: cleanArr(data.tugas), keterampilan: cleanArr(data.keterampilan), slm: cleanArr(data.slm),
+                  tugas: cleanArr(data.tugas), keterampilan: cleanArr(data.keterampilan), 
+                  sikap: cleanArr(data.sikap), slm: cleanArr(data.slm),
                   sts: data.sts !== '' ? Number(data.sts) : null,
                   sas: data.sas !== '' ? Number(data.sas) : null,
                 };
@@ -1554,7 +1560,6 @@
 
               await Promise.all(promises);
               
-              // Refresh state
               const qG = query(getColRef('grades'), where('classId', '==', selectedClass), where('subjectId', '==', selectedSubject));
               const snapG = await getDocs(qG);
               setLocalGrades(snapG.docs.map(d => ({id: d.id, ...d.data()})));
@@ -1602,7 +1607,8 @@
                       <div className="flex gap-2">
                          {mode === 'tugas' && <button onClick={()=>addColumn('tugas')} className="text-xs bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-100 font-semibold flex items-center gap-1"><Icons.Plus /> Kolom Tugas</button>}
                          {mode === 'keterampilan' && <button onClick={()=>addColumn('keterampilan')} className="text-xs bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-100 font-semibold flex items-center gap-1"><Icons.Plus /> Kolom Keterampilan</button>}
-                         {mode === 'slm' && <button onClick={()=>addColumn('slm')} className="text-xs bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-100 font-semibold flex items-center gap-1"><Icons.Plus /> Kolom Sumatif Materi</button>}
+                         {mode === 'sikap' && <button onClick={()=>addColumn('sikap')} className="text-xs bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-100 font-semibold flex items-center gap-1"><Icons.Plus /> Kolom Sikap</button>}
+                         {mode === 'slm' && <button onClick={()=>addColumn('slm')} className="text-xs bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-100 font-semibold flex items-center gap-1"><Icons.Plus /> Kolom Sumatif Harian</button>}
                          {mode === 'rekap' && <div className="text-sm text-gray-600 font-medium px-2 py-1">Rekapitulasi Nilai Akhir Siswa</div>}
                          {(mode === 'sts' || mode === 'sas') && <div className="text-sm text-gray-600 font-medium px-2 py-1">Input Nilai {mode.toUpperCase()}</div>}
                       </div>
@@ -1620,16 +1626,19 @@
                       <table className="w-full text-sm text-center border-collapse">
                         <thead className="bg-gray-100 text-gray-700 sticky top-0 z-10 shadow-sm">
                           <tr>
-                            <th rowSpan={mode === 'tugas' || mode === 'keterampilan' || mode === 'slm' ? "2" : "1"} className="border border-gray-200 p-2 min-w-[200px] sticky left-0 bg-gray-100 z-20 shadow-[1px_0_0_0_#e5e7eb]">Nama Siswa</th>
+                            <th rowSpan={mode === 'tugas' || mode === 'keterampilan' || mode === 'sikap' || mode === 'slm' ? "2" : "1"} className="border border-gray-200 p-2 min-w-[200px] sticky left-0 bg-gray-100 z-20 shadow-[1px_0_0_0_#e5e7eb]">Nama Siswa</th>
                             {(mode === 'tugas' || mode === 'rekap') && <th colSpan={mode==='rekap'? 1 : cols.tugas} className="border border-gray-200 p-2 bg-blue-50 text-blue-800">{mode==='rekap'?'Rata-rata Tugas':'Nilai Tugas'}</th>}
-                            {(mode === 'keterampilan' || mode === 'rekap') && <th colSpan={mode==='rekap'? 1 : cols.keterampilan} className="border border-gray-200 p-2 bg-orange-50 text-orange-800">{mode==='rekap'?'Rata-rata Keterampilan':'Keterampilan / Projek'}</th>}
-                            {(mode === 'slm' || mode === 'rekap') && <th colSpan={mode==='rekap'? 1 : cols.slm} className="border border-gray-200 p-2 bg-purple-50 text-purple-800">{mode==='rekap'?'Rata-rata SLM':'Sumatif Lingkup Materi'}</th>}
-                            {(mode === 'sts' || mode === 'rekap') && <th rowSpan={mode === 'tugas' || mode === 'keterampilan' || mode === 'slm' ? "2" : "1"} className="border border-gray-200 p-2 w-20 bg-green-50 text-green-800">STS</th>}
-                            {(mode === 'sas' || mode === 'rekap') && <th rowSpan={mode === 'tugas' || mode === 'keterampilan' || mode === 'slm' ? "2" : "1"} className="border border-gray-200 p-2 w-20 bg-green-50 text-green-800">SAS</th>}
+                            {(mode === 'keterampilan' || mode === 'rekap') && <th colSpan={mode==='rekap'? 1 : cols.keterampilan} className="border border-gray-200 p-2 bg-orange-50 text-orange-800">{mode==='rekap'?'Rata-rata Ket.':'Keterampilan / Projek'}</th>}
+                            {(mode === 'sikap' || mode === 'rekap') && <th colSpan={mode==='rekap'? 1 : cols.sikap} className="border border-gray-200 p-2 bg-pink-50 text-pink-800">{mode==='rekap'?'Rata-rata Sikap':'Penilaian Sikap'}</th>}
+                            {(mode === 'slm' || mode === 'rekap') && <th colSpan={mode==='rekap'? 1 : cols.slm} className="border border-gray-200 p-2 bg-purple-50 text-purple-800">{mode==='rekap'?'Rata-rata Sum. Harian':'Sumatif Harian'}</th>}
+                            
+                            {mode === 'rekap' && <th rowSpan="1" className="border border-gray-200 p-2 w-24 bg-indigo-100 text-indigo-900 font-bold shadow-[-1px_0_0_0_#e5e7eb]">Nilai SLM</th>}
+                            {(mode === 'sts' || mode === 'rekap') && <th rowSpan={mode === 'tugas' || mode === 'keterampilan' || mode === 'sikap' || mode === 'slm' ? "2" : "1"} className="border border-gray-200 p-2 w-20 bg-green-50 text-green-800">STS</th>}
+                            {(mode === 'sas' || mode === 'rekap') && <th rowSpan={mode === 'tugas' || mode === 'keterampilan' || mode === 'sikap' || mode === 'slm' ? "2" : "1"} className="border border-gray-200 p-2 w-20 bg-green-50 text-green-800">SAS</th>}
                             {mode === 'rekap' && <th rowSpan="1" className="border border-gray-200 p-2 w-24 bg-gray-800 text-white shadow-[-1px_0_0_0_#e5e7eb]">Nilai Akhir (NA)</th>}
                             {mode === 'rekap' && <th rowSpan="1" className="border border-gray-200 p-2 w-16 bg-yellow-100 text-yellow-800">Predikat</th>}
                           </tr>
-                          {(mode === 'tugas' || mode === 'keterampilan' || mode === 'slm') && (
+                          {(mode === 'tugas' || mode === 'keterampilan' || mode === 'sikap' || mode === 'slm') && (
                             <tr>
                               {mode === 'tugas' && Array.from({length: cols.tugas}).map((_, i) => (
                                  <th key={`th-t-${i}`} className="border border-gray-200 p-1 w-24 bg-blue-50/50 text-xs text-gray-600 font-medium align-top">
@@ -1653,9 +1662,20 @@
                                    </select>
                                  </th>
                               ))}
+                              {mode === 'sikap' && Array.from({length: cols.sikap}).map((_, i) => (
+                                 <th key={`th-sikap-${i}`} className="border border-gray-200 p-1 w-24 bg-pink-50/50 text-xs text-gray-600 font-medium align-top">
+                                   <div className="mb-1">Sikap {i+1}</div>
+                                   <select className="w-full text-[10px] p-1 rounded border border-gray-300 bg-white" title="Pilih Tujuan Pembelajaran">
+                                     <option value="">-- Pilih TP --</option>
+                                     {objectives?.filter(o => o.classId === selectedClass && o.subjectId === selectedSubject).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map((tp, idx) => (
+                                       <option key={tp.id} value={tp.id}>TP {idx+1}</option>
+                                     ))}
+                                   </select>
+                                 </th>
+                              ))}
                               {mode === 'slm' && Array.from({length: cols.slm}).map((_, i) => (
                                  <th key={`th-s-${i}`} className="border border-gray-200 p-1 w-24 bg-purple-50/50 text-xs text-gray-600 font-medium align-top">
-                                   <div className="mb-1">S{i+1}</div>
+                                   <div className="mb-1">SH{i+1}</div>
                                    <select className="w-full text-[10px] p-1 rounded border border-gray-300 bg-white" title="Pilih Tujuan Pembelajaran">
                                      <option value="">-- Pilih TP --</option>
                                      {objectives?.filter(o => o.classId === selectedClass && o.subjectId === selectedSubject).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map((tp, idx) => (
@@ -1669,7 +1689,7 @@
                         </thead>
                         <tbody>
                           {classStudents.map((student, idx) => {
-                            const data = tempGrades[student.id] || { tugas: [], keterampilan: [], slm: [], sts: '', sas: '' };
+                            const data = tempGrades[student.id] || { tugas: [], keterampilan: [], sikap: [], slm: [], sts: '', sas: '' };
                             const finalG = calculateFinalGrade(data, settings);
                             const predikat = getPredikat(finalG);
                             
@@ -1681,13 +1701,23 @@
                             };
                             const avgT = safeAvg(data.tugas);
                             const avgK = safeAvg(data.keterampilan);
+                            const avgSikap = safeAvg(data.sikap);
                             const avgS = safeAvg(data.slm);
+                            
+                            let nlmTot = 0, nlmC = 0;
+                            if (avgT > 0) { nlmTot += avgT; nlmC++; }
+                            if (avgK > 0) { nlmTot += avgK; nlmC++; }
+                            if (avgSikap > 0) { nlmTot += avgSikap; nlmC++; }
+                            if (avgS > 0) { nlmTot += avgS; nlmC++; } 
+                            const finalSLM = nlmC > 0 ? (nlmTot / nlmC) : 0;
                             
                             return (
                               <tr key={student.id} className="hover:bg-gray-50/50">
                                 <td className="border border-gray-200 p-2 text-left font-medium sticky left-0 bg-white z-10 shadow-[1px_0_0_0_#e5e7eb]">
                                   {idx+1}. {student.name}
                                 </td>
+                                
+                                {/* Tugas */}
                                 {mode === 'tugas' && Array.from({length: cols.tugas}).map((_, i) => (
                                   <td key={`t-${i}`} className="border border-gray-200 p-1">
                                     <input type="number" min="0" max="100" className="w-full text-center p-1 rounded border-transparent focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-transparent hover:bg-gray-50 outline-none transition-colors"
@@ -1696,6 +1726,7 @@
                                 ))}
                                 {mode === 'rekap' && <td className="border border-gray-200 p-2 text-center bg-blue-50/30 font-medium">{avgT.toFixed(1)}</td>}
                                 
+                                {/* Keterampilan */}
                                 {mode === 'keterampilan' && Array.from({length: cols.keterampilan}).map((_, i) => (
                                   <td key={`k-${i}`} className="border border-gray-200 p-1">
                                     <input type="number" min="0" max="100" className="w-full text-center p-1 rounded border-transparent focus:border-orange-500 focus:ring-1 focus:ring-orange-500 bg-transparent hover:bg-gray-50 outline-none transition-colors"
@@ -1704,6 +1735,16 @@
                                 ))}
                                 {mode === 'rekap' && <td className="border border-gray-200 p-2 text-center bg-orange-50/30 font-medium">{avgK.toFixed(1)}</td>}
                                 
+                                {/* Sikap */}
+                                {mode === 'sikap' && Array.from({length: cols.sikap}).map((_, i) => (
+                                  <td key={`sikap-${i}`} className="border border-gray-200 p-1">
+                                    <input type="number" min="0" max="100" className="w-full text-center p-1 rounded border-transparent focus:border-pink-500 focus:ring-1 focus:ring-pink-500 bg-transparent hover:bg-gray-50 outline-none transition-colors"
+                                      value={data.sikap[i] !== undefined ? data.sikap[i] : ''} onChange={e => handleGradeChange(student.id, 'sikap', i, e.target.value)} />
+                                  </td>
+                                ))}
+                                {mode === 'rekap' && <td className="border border-gray-200 p-2 text-center bg-pink-50/30 font-medium">{avgSikap.toFixed(1)}</td>}
+                                
+                                {/* Sumatif Harian (dulu SLM) */}
                                 {mode === 'slm' && Array.from({length: cols.slm}).map((_, i) => {
                                   const isRemed = localRemedials.some(r => r.studentId === student.id && r.type === 'SLM' && r.index === i && r.final !== '');
                                   return (
@@ -1716,6 +1757,14 @@
                                 })}
                                 {mode === 'rekap' && <td className="border border-gray-200 p-2 text-center bg-purple-50/30 font-medium">{avgS.toFixed(1)}</td>}
                                 
+                                {/* Nilai SLM Total (Rekap) */}
+                                {mode === 'rekap' && (
+                                  <td className="border border-gray-200 p-2 text-center bg-indigo-100/50 font-bold shadow-[-1px_0_0_0_#e5e7eb]">
+                                    {finalSLM.toFixed(1)}
+                                  </td>
+                                )}
+
+                                {/* STS */}
                                 {(mode === 'sts' || mode === 'rekap') && (() => {
                                   const isRemed = localRemedials.some(r => r.studentId === student.id && r.type === 'STS' && r.final !== '');
                                   return (
@@ -1728,6 +1777,7 @@
                                   )
                                 })()}
 
+                                {/* SAS */}
                                 {(mode === 'sas' || mode === 'rekap') && (() => {
                                   const isRemed = localRemedials.some(r => r.studentId === student.id && r.type === 'SAS' && r.final !== '');
                                   return (
@@ -1740,6 +1790,7 @@
                                   )
                                 })()}
                                 
+                                {/* Final Grades & Predikat */}
                                 {mode === 'rekap' && (
                                   <td className="border border-gray-200 p-2 font-bold text-lg bg-gray-50 shadow-[-1px_0_0_0_#e5e7eb]">
                                     {finalG.toFixed(0)}
@@ -1776,7 +1827,6 @@
           const [katrolMin, setKatrolMin] = useState(75);
           const [katrolMax, setKatrolMax] = useState(85);
 
-          // Filtering Dropdown
           const availableSubjects = useMemo(() => {
              const assignedIds = [...new Set((currentTeacher?.assignments || []).map(a => a.subjectId))];
              return subjects.filter(s => assignedIds.includes(s.id));
@@ -1788,7 +1838,6 @@
              return classes.filter(c => classIds.includes(c.id)).sort((a,b)=>a.name.localeCompare(b.name));
           }, [classes, currentTeacher, selectedSubject]);
 
-          // Urut Abjad
           const classStudents = useMemo(() => students.filter(s => s.classId === selectedClass).sort((a,b) => (a.name||'').localeCompare(b.name||'')), [students, selectedClass]);
           
           const [tempRemedial, setTempRemedial] = useState({});
@@ -1797,7 +1846,15 @@
           const [localRemedials, setLocalRemedials] = useState([]);
           const [refreshData, setRefreshData] = useState(0);
 
-          // Fetch Lokal (Solusi Kuota Firebase)
+          // Gunakan setDoc pada Firestore untuk katrol agar fix persisten. Panggil useEffect saat ganti kelas
+          useEffect(() => {
+             const kktpSetting = kktps.find(k => k.classId === selectedClass && k.subjectId === selectedSubject);
+             if (kktpSetting) {
+                 setKatrolMin(kktpSetting.katrolMin !== undefined ? kktpSetting.katrolMin : 75);
+                 setKatrolMax(kktpSetting.katrolMax !== undefined ? kktpSetting.katrolMax : 85);
+             }
+          }, [selectedClass, selectedSubject, kktps]);
+
           useEffect(() => {
              if (!selectedClass || !selectedSubject) return;
              const fetchLocal = async () => {
@@ -1812,14 +1869,13 @@
              fetchLocal();
           }, [selectedClass, selectedSubject, refreshData]);
 
-          // Logika Otomatisasi Remedial
           useEffect(() => {
              if (!selectedClass || !selectedSubject) return;
              const newTemp = {};
              let maxSlm = 1;
              
              const kktpSetting = kktps.find(k => k.classId === selectedClass && k.subjectId === selectedSubject);
-             const threshold = kktpSetting ? Number(kktpSetting.kktp) : 75; // Default 75 jika belum disetel
+             const threshold = kktpSetting ? Number(kktpSetting.kktp) : 75; 
              
              classStudents.forEach(student => {
                 const gradeDoc = localGrades.find(g => g.studentId === student.id);
@@ -1831,7 +1887,6 @@
                    let needsRemedial = false;
 
                    slmArr.forEach((val, i) => {
-                      // Cek jika nilai asli ada dan di bawah KKTP
                       if (val !== null && val !== '' && Number(val) < threshold) {
                          const existing = remedDocs.find(r => r.index === i);
                          slmData[i] = {
@@ -1843,7 +1898,7 @@
                          };
                          needsRemedial = true;
                       } else {
-                         slmData[i] = null; // Tidak butuh remedial untuk TP ini
+                         slmData[i] = null;
                       }
                       maxSlm = Math.max(maxSlm, i + 1);
                    });
@@ -1901,6 +1956,17 @@
              setSaving(true);
              try {
                 const promises = [];
+                
+                // Simpan Katrol di Firestore (Mengatasi Bug Rentang Hilang Saat Diakses Ulang)
+                const docId = `${selectedClass}_${selectedSubject}`;
+                const kktpSetting = kktps.find(k => k.classId === selectedClass && k.subjectId === selectedSubject);
+                
+                promises.push(setDoc(getDocRef('kktps', docId), {
+                    classId: selectedClass, subjectId: selectedSubject,
+                    katrolMin: Number(katrolMin), katrolMax: Number(katrolMax),
+                    kktp: kktpSetting ? Number(kktpSetting.kktp) : 75
+                }, { merge: true }));
+
                 Object.entries(tempRemedial).forEach(([studentId, data]) => {
                    if (selectedType === 'SLM') {
                       let gradeUpdates = {};
@@ -1908,10 +1974,9 @@
                       let gradeDocId = null;
 
                       (data.slm || []).forEach((item, idx) => {
-                         if (!item) return; // Lewati yang tidak butuh remedial
+                         if (!item) return; 
                          gradeDocId = item.gradeDocId || gradeDocId;
                          
-                         // Jika guru menginput nilai remedial/katrol
                          if (item.remedial !== '' || item.final !== '') {
                             const payload = {
                                studentId, classId: selectedClass, subjectId: selectedSubject,
@@ -1920,7 +1985,6 @@
                             if (item.id) promises.push(updateDoc(getDocRef('remedials', item.id), payload));
                             else promises.push(addDoc(getColRef('remedials'), payload));
                             
-                            // Ubah nilai di database Utama (grades)
                             if (item.final !== '') {
                                if (!gradeUpdates.slm) {
                                   const currentGrade = localGrades.find(g => g.id === item.gradeDocId);
@@ -1932,12 +1996,11 @@
                          }
                       });
                       
-                      // Simpan update ke tabel Grades
                       if (hasGradeUpdate && gradeDocId) {
                          promises.push(updateDoc(getDocRef('grades', gradeDocId), gradeUpdates));
                       }
                       
-                   } else { // STS atau SAS
+                   } else { 
                       if (data.remedial !== '' || data.final !== '') {
                          const payload = {
                             studentId, classId: selectedClass, subjectId: selectedSubject,
@@ -1946,7 +2009,6 @@
                          if (data.id) promises.push(updateDoc(getDocRef('remedials', data.id), payload));
                          else promises.push(addDoc(getColRef('remedials'), payload));
                          
-                         // Ubah nilai di database Utama (grades)
                          if (data.final !== '' && data.gradeDocId) {
                             promises.push(updateDoc(getDocRef('grades', data.gradeDocId), {
                                [selectedType.toLowerCase()]: Number(data.final)
@@ -1958,7 +2020,7 @@
                 
                 await Promise.all(promises);
                 showToast("Data Remedial Tersimpan & Nilai Induk Diperbarui");
-                setRefreshData(prev => prev + 1); // Segarkan antarmuka
+                setRefreshData(prev => prev + 1); 
              } catch (e) { console.error(e); }
              setSaving(false);
           };
@@ -1988,7 +2050,7 @@
                     <label className="block text-sm font-bold text-gray-700 mb-1">Jenis Asesmen</label>
                     <select className="w-full border border-gray-300 rounded-lg p-2 outline-none h-[42px]"
                       value={selectedType} onChange={e => setSelectedType(e.target.value)}>
-                      <option value="SLM">Sumatif Lingkup Materi (SLM)</option>
+                      <option value="SLM">Sumatif Harian (SLM)</option>
                       <option value="STS">Sumatif Tengah Semester (STS)</option>
                       <option value="SAS">Sumatif Akhir Semester (SAS)</option>
                     </select>
@@ -2124,7 +2186,6 @@
                      </table>
                    </div>
                    
-                   {}
                    <div className="hidden print:flex justify-end mt-16 break-inside-avoid">
                       <div className="text-center w-auto px-4">
                         <p>Mengetahui,</p>
