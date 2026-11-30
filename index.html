@@ -10,6 +10,7 @@
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
   
   <style>
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -96,7 +97,9 @@
           Target: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>,
           Trash: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>,
           Refresh: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>,
-          Smile: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          Smile: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>,
+          Download: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>,
+          Upload: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
         };
 
         const Modal = ({ isOpen, onClose, title, children }) => {
@@ -803,44 +806,57 @@
              fetchMonitorData();
           }, []);
 
-          const inputStatus = useMemo(() => {
-            const status = [];
-            classes.forEach(c => {
-              subjects.forEach(s => {
-                const classSubjectGrades = grades.filter(g => g.classId === c.id && g.subjectId === s.id);
-                if (classSubjectGrades.length > 0) {
-                  const teacher = teachers.find(t => (t.assignments || []).some(a => a.subjectId === s.id && a.classIds.includes(c.id)));
-                  
-                  let maxT = 0, maxK = 0, maxSikap = 0, maxS = 0;
-                  let hasSts = false, hasSas = false;
-                  
-                  classSubjectGrades.forEach(g => {
-                      if(g.tugas && g.tugas.length > maxT) maxT = g.tugas.length;
-                      if(g.keterampilan && g.keterampilan.length > maxK) maxK = g.keterampilan.length;
-                      if(g.sikap && g.sikap.length > maxSikap) maxSikap = g.sikap.length;
-                      if(g.slm && g.slm.length > maxS) maxS = g.slm.length;
-                      if(g.sts !== null && g.sts !== undefined && g.sts !== '') hasSts = true;
-                      if(g.sas !== null && g.sas !== undefined && g.sas !== '') hasSas = true;
-                  });
+          const teacherGroupedStatus = useMemo(() => {
+            const grouped = {};
+            
+            teachers.forEach(teacher => {
+               const rows = [];
+               (teacher.assignments || []).forEach(asgn => {
+                  const sub = subjects.find(s => s.id === asgn.subjectId);
+                  (asgn.classIds || []).forEach(cid => {
+                     const cls = classes.find(c => c.id === cid);
+                     if (sub && cls) {
+                        const classSubjectGrades = grades.filter(g => g.classId === cid && g.subjectId === asgn.subjectId);
+                        let hasT = false, hasK = false, hasSikap = false, hasS = false, hasSts = false, hasSas = false;
+                        
+                        classSubjectGrades.forEach(g => {
+                           if(g.tugas && g.tugas.some(v => v !== null && v !== '')) hasT = true;
+                           if(g.keterampilan && g.keterampilan.some(v => v !== null && v !== '')) hasK = true;
+                           if(g.sikap && g.sikap.some(v => v !== null && v !== '')) hasSikap = true;
+                           if(g.slm && g.slm.some(v => v !== null && v !== '')) hasS = true;
+                           if(g.sts !== null && g.sts !== undefined && g.sts !== '') hasSts = true;
+                           if(g.sas !== null && g.sas !== undefined && g.sas !== '') hasSas = true;
+                        });
 
-                  const inputtedItems = [];
-                  for(let i=1; i<=maxT; i++) inputtedItems.push(`Tugas ${i}`);
-                  for(let i=1; i<=maxK; i++) inputtedItems.push(`Ket ${i}`);
-                  for(let i=1; i<=maxSikap; i++) inputtedItems.push(`Sikap ${i}`);
-                  for(let i=1; i<=maxS; i++) inputtedItems.push(`Sum.Harian ${i}`);
-                  if(hasSts) inputtedItems.push('STS');
-                  if(hasSas) inputtedItems.push('SAS');
-
-                  status.push({ 
-                     class: c.name, subject: s.name, 
-                     teacherName: teacher ? teacher.name : 'Guru Mapel',
-                     inputtedItems
+                        rows.push({
+                           subjectName: sub.name,
+                           className: cls.name,
+                           hasT, hasK, hasSikap, hasS, hasSts, hasSas
+                        });
+                     }
                   });
-                }
-              });
+               });
+               
+               if (rows.length > 0) {
+                  rows.sort((a,b) => a.subjectName.localeCompare(b.subjectName) || a.className.localeCompare(b.className));
+                  grouped[teacher.id] = {
+                     teacherName: teacher.name,
+                     nip: teacher.nip,
+                     rows
+                  };
+               }
             });
-            return status.sort((a,b) => a.class.localeCompare(b.class));
+
+            return Object.values(grouped).sort((a,b) => a.teacherName.localeCompare(b.teacherName));
           }, [grades, classes, subjects, teachers]);
+
+          const CheckBadge = ({ active }) => active ? (
+             <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-green-100 text-green-600 mx-auto print:border print:border-green-600">
+               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7"></path></svg>
+             </span>
+          ) : (
+             <span className="text-gray-300 font-bold">-</span>
+          );
 
           return (
             <div className="space-y-6 animate-in fade-in duration-300">
@@ -859,44 +875,56 @@
                 
                 <div className="hidden print:block text-center mb-6 border-b-2 border-gray-800 pb-4">
                    <h2 className="text-xl font-bold uppercase">Laporan Monitoring Penginputan Nilai</h2>
-                   <p className="text-sm text-gray-600">Terpantau oleh Sistem EduGrade</p>
+                   <p className="text-sm text-gray-600">Terpantau oleh Sistem Nilai Sumatif</p>
                 </div>
 
-                {inputStatus.length === 0 ? (
-                  <div className="text-center p-8 text-gray-400 border-2 border-dashed border-gray-200 rounded-xl">Belum ada guru mapel yang menginput nilai.</div>
+                {teacherGroupedStatus.length === 0 ? (
+                  <div className="text-center p-8 text-gray-400 border-2 border-dashed border-gray-200 rounded-xl">Belum ada data penugasan guru atau nilai yang diinput.</div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 print:grid-cols-2">
-                    {inputStatus.map((stat, idx) => (
-                      <div key={idx} className="p-4 border border-indigo-100 bg-indigo-50/30 rounded-xl flex flex-col justify-between print:border-gray-400 print:bg-white h-full">
-                        <div>
-                          <div className="flex justify-between items-start mb-1">
-                             <div className="text-sm text-indigo-500 font-bold print:text-gray-800">{stat.class}</div>
-                             <div className="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 print:border print:border-green-800">
-                               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
-                               Tersimpan
-                             </div>
-                          </div>
-                          <div className="font-semibold text-gray-800">{stat.subject}</div>
-                          <div className="text-xs text-gray-500 mt-1 font-medium">Oleh: <span className="text-indigo-700 print:text-gray-900">{stat.teacherName}</span></div>
-                        </div>
-                        
-                        <div className="mt-3 pt-3 border-t border-indigo-100 print:border-gray-200">
-                           <div className="text-[10px] text-gray-500 mb-1.5 font-semibold">Telah di-input:</div>
-                           <div className="flex flex-wrap gap-1.5">
-                             {stat.inputtedItems.length === 0 ? (
-                                <span className="text-xs text-gray-400 italic">Hanya inisiasi tabel kosong</span>
-                             ) : (
-                                stat.inputtedItems.map((item, i) => (
-                                   <span key={i} className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-green-50 text-green-700 border border-green-200 rounded text-[10px] font-bold print:border-gray-300 print:text-gray-800">
-                                     <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
-                                     {item}
-                                   </span>
-                                ))
-                             )}
-                           </div>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="overflow-x-auto print:overflow-visible">
+                    <table className="w-full text-sm border-collapse border border-gray-300">
+                      <thead className="bg-slate-800 text-white print:bg-gray-200 print:text-gray-900">
+                        <tr>
+                          <th className="border border-gray-300 p-3 text-center w-12">No</th>
+                          <th className="border border-gray-300 p-3 text-left min-w-[200px]">Nama Guru</th>
+                          <th className="border border-gray-300 p-3 text-left min-w-[160px]">Mata Pelajaran</th>
+                          <th className="border border-gray-300 p-3 text-center w-24">Kelas</th>
+                          <th className="border border-gray-300 p-3 text-center w-20">Tugas</th>
+                          <th className="border border-gray-300 p-3 text-center w-20">Ket.</th>
+                          <th className="border border-gray-300 p-3 text-center w-20">Sikap</th>
+                          <th className="border border-gray-300 p-3 text-center w-24">Sum. Harian</th>
+                          <th className="border border-gray-300 p-3 text-center w-20">STS</th>
+                          <th className="border border-gray-300 p-3 text-center w-20">SAS</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {teacherGroupedStatus.map((group, gIdx) => (
+                          group.rows.map((row, rIdx) => (
+                            <tr key={`${gIdx}-${rIdx}`} className="hover:bg-gray-50/70">
+                              {rIdx === 0 && (
+                                <>
+                                  <td rowSpan={group.rows.length} className="border border-gray-300 p-3 text-center font-semibold align-top bg-gray-50/50">
+                                    {gIdx + 1}
+                                  </td>
+                                  <td rowSpan={group.rows.length} className="border border-gray-300 p-3 align-top bg-gray-50/50">
+                                    <div className="font-bold text-gray-800">{group.teacherName}</div>
+                                    {group.nip && <div className="text-xs text-gray-500 mt-0.5">NIP. {group.nip}</div>}
+                                  </td>
+                                </>
+                              )}
+                              <td className="border border-gray-300 p-2.5 font-medium text-indigo-700 print:text-gray-900">{row.subjectName}</td>
+                              <td className="border border-gray-300 p-2.5 text-center font-semibold text-gray-700">{row.className}</td>
+                              <td className="border border-gray-300 p-2.5 text-center"><CheckBadge active={row.hasT} /></td>
+                              <td className="border border-gray-300 p-2.5 text-center"><CheckBadge active={row.hasK} /></td>
+                              <td className="border border-gray-300 p-2.5 text-center"><CheckBadge active={row.hasSikap} /></td>
+                              <td className="border border-gray-300 p-2.5 text-center"><CheckBadge active={row.hasS} /></td>
+                              <td className="border border-gray-300 p-2.5 text-center"><CheckBadge active={row.hasSts} /></td>
+                              <td className="border border-gray-300 p-2.5 text-center"><CheckBadge active={row.hasSas} /></td>
+                            </tr>
+                          ))
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </div>
@@ -1533,6 +1561,115 @@
             setCols(prev => ({ ...prev, [category]: prev[category] + 1 }));
           };
 
+          const handleDownloadTemplate = () => {
+             if (!selectedClass || !selectedSubject || classStudents.length === 0) return;
+             const clsName = classes.find(c => c.id === selectedClass)?.name || 'Kelas';
+             const subName = subjects.find(s => s.id === selectedSubject)?.name || 'Mapel';
+             
+             const rows = classStudents.map((student, idx) => {
+                const data = tempGrades[student.id] || {};
+                const rowObj = {
+                   'No': idx + 1,
+                   'ID_Siswa': student.id,
+                   'Nama_Siswa': student.name
+                };
+                
+                if (mode === 'tugas') {
+                   for(let i=0; i<cols.tugas; i++) rowObj[`Tugas_${i+1}`] = data.tugas?.[i] ?? '';
+                } else if (mode === 'keterampilan') {
+                   for(let i=0; i<cols.keterampilan; i++) rowObj[`Keterampilan_${i+1}`] = data.keterampilan?.[i] ?? '';
+                } else if (mode === 'sikap') {
+                   for(let i=0; i<cols.sikap; i++) rowObj[`Sikap_${i+1}`] = data.sikap?.[i] ?? '';
+                } else if (mode === 'slm') {
+                   for(let i=0; i<cols.slm; i++) rowObj[`Sumatif_Harian_${i+1}`] = data.slm?.[i] ?? '';
+                } else if (mode === 'sts') {
+                   rowObj['Nilai_STS'] = data.sts ?? '';
+                } else if (mode === 'sas') {
+                   rowObj['Nilai_SAS'] = data.sas ?? '';
+                }
+                return rowObj;
+             });
+
+             const ws = XLSX.utils.json_to_sheet(rows);
+             const wb = XLSX.utils.book_new();
+             XLSX.utils.book_append_sheet(wb, ws, "Template_Nilai");
+             XLSX.writeFile(wb, `Template_${mode.toUpperCase()}_${subName}_${clsName}.xlsx`);
+             showToast("Template Excel berhasil diunduh");
+          };
+
+          const handleUploadExcel = (e) => {
+             const file = e.target.files[0];
+             if (!file) return;
+
+             const reader = new FileReader();
+             reader.onload = (evt) => {
+                try {
+                   const bstr = evt.target.result;
+                   const wb = XLSX.read(bstr, { type: 'binary' });
+                   const wsname = wb.SheetNames[0];
+                   const ws = wb.Sheets[wsname];
+                   const data = XLSX.utils.sheet_to_json(ws);
+
+                   if (!data || data.length === 0) {
+                      showToast("File Excel kosong atau format tidak sesuai");
+                      return;
+                   }
+
+                   let maxUploadedCols = 1;
+
+                   setTempGrades(prev => {
+                      const updated = { ...prev };
+                      data.forEach(row => {
+                         const sId = row['ID_Siswa'] || classStudents.find(s => s.name.trim().toLowerCase() === String(row['Nama_Siswa'] || '').trim().toLowerCase())?.id;
+                         if (sId && updated[sId]) {
+                            const sData = { ...updated[sId] };
+                            const keys = Object.keys(row);
+                            
+                            if (mode === 'sts') {
+                               const val = row['Nilai_STS'];
+                               if (val !== undefined && val !== '') sData.sts = Number(val);
+                            } else if (mode === 'sas') {
+                               const val = row['Nilai_SAS'];
+                               if (val !== undefined && val !== '') sData.sas = Number(val);
+                            } else {
+                               const prefixMap = { tugas: 'Tugas_', keterampilan: 'Keterampilan_', sikap: 'Sikap_', slm: 'Sumatif_Harian_' };
+                               const prefix = prefixMap[mode];
+                               const matchingKeys = keys.filter(k => k.startsWith(prefix)).sort((a,b) => {
+                                  const numA = parseInt(a.replace(prefix, '')) || 0;
+                                  const numB = parseInt(b.replace(prefix, '')) || 0;
+                                  return numA - numB;
+                               });
+
+                               if (matchingKeys.length > 0) {
+                                  maxUploadedCols = Math.max(maxUploadedCols, matchingKeys.length);
+                                  const newArr = [...(sData[mode] || [])];
+                                  matchingKeys.forEach((k, idx) => {
+                                     while(newArr.length <= idx) newArr.push('');
+                                     newArr[idx] = (row[k] !== undefined && row[k] !== '') ? Number(row[k]) : '';
+                                  });
+                                  sData[mode] = newArr;
+                               }
+                            }
+                            updated[sId] = sData;
+                         }
+                      });
+                      return updated;
+                   });
+
+                   if (['tugas', 'keterampilan', 'sikap', 'slm'].includes(mode)) {
+                      setCols(prev => ({ ...prev, [mode]: Math.max(prev[mode], maxUploadedCols) }));
+                   }
+
+                   showToast("Nilai berhasil dimuat dari Excel! Klik 'Simpan Nilai' untuk menyimpan permanen.");
+                } catch (err) {
+                   console.error(err);
+                   showToast("Gagal membaca file Excel. Pastikan menggunakan template yang disediakan.");
+                }
+                e.target.value = null;
+             };
+             reader.readAsBinaryString(file);
+          };
+
           const handleSaveAll = async () => {
             if (!auth.currentUser || !selectedClass || !selectedSubject) return;
             setSaving(true);
@@ -1603,14 +1740,26 @@
                    </div>
                 ) : (
                   <div className="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 flex flex-col overflow-hidden">
-                    <div className="p-3 border-b border-gray-200 bg-gray-50 flex gap-2 overflow-x-auto shrink-0 items-center justify-between">
-                      <div className="flex gap-2">
+                    <div className="p-3 border-b border-gray-200 bg-gray-50 flex gap-2 overflow-x-auto shrink-0 items-center justify-between flex-wrap">
+                      <div className="flex gap-2 items-center flex-wrap">
                          {mode === 'tugas' && <button onClick={()=>addColumn('tugas')} className="text-xs bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-100 font-semibold flex items-center gap-1"><Icons.Plus /> Kolom Tugas</button>}
                          {mode === 'keterampilan' && <button onClick={()=>addColumn('keterampilan')} className="text-xs bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-100 font-semibold flex items-center gap-1"><Icons.Plus /> Kolom Keterampilan</button>}
                          {mode === 'sikap' && <button onClick={()=>addColumn('sikap')} className="text-xs bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-100 font-semibold flex items-center gap-1"><Icons.Plus /> Kolom Sikap</button>}
                          {mode === 'slm' && <button onClick={()=>addColumn('slm')} className="text-xs bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-100 font-semibold flex items-center gap-1"><Icons.Plus /> Kolom Sumatif Harian</button>}
+                         
+                         {mode !== 'rekap' && (
+                            <div className="flex gap-2 items-center ml-1 pl-2 border-l border-gray-300">
+                               <button onClick={handleDownloadTemplate} className="text-xs bg-emerald-50 border border-emerald-300 text-emerald-700 px-3 py-1.5 rounded shadow-sm hover:bg-emerald-100 font-semibold flex items-center gap-1 transition-colors">
+                                  <Icons.Download /> Download Template
+                               </button>
+                               <label className="text-xs bg-indigo-50 border border-indigo-300 text-indigo-700 px-3 py-1.5 rounded shadow-sm hover:bg-indigo-100 font-semibold flex items-center gap-1 cursor-pointer transition-colors">
+                                  <Icons.Upload /> Upload Nilai Masal
+                                  <input type="file" accept=".xlsx, .xls" className="hidden" onChange={handleUploadExcel} />
+                               </label>
+                            </div>
+                         )}
+
                          {mode === 'rekap' && <div className="text-sm text-gray-600 font-medium px-2 py-1">Rekapitulasi Nilai Akhir Siswa</div>}
-                         {(mode === 'sts' || mode === 'sas') && <div className="text-sm text-gray-600 font-medium px-2 py-1">Input Nilai {mode.toUpperCase()}</div>}
                       </div>
                       <div className="flex gap-4">
                          {(mode === 'slm' || mode === 'sts' || mode === 'sas' || mode === 'rekap') && (
