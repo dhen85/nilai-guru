@@ -1343,14 +1343,48 @@
           const handleAddTp = async () => {
             if (!objectiveText.trim() || !selectedClass || !selectedSubject) return;
             try {
-              await addDoc(getColRef('objectives'), { text: objectiveText, classId: selectedClass, subjectId: selectedSubject, createdAt: Date.now() });
+              const targetClassObj = classes.find(c => c.id === selectedClass);
+              const getGradeLevel = (name) => {
+                 if (!name) return '';
+                 const match = name.trim().toUpperCase().match(/^(XII|XI|IX|VIII|VII|X|V|IV|VI|I{1,3}|\d+)/);
+                 return match ? match[0] : name.trim().split(/[\s-]/)[0].toUpperCase();
+              };
+              const targetLevel = getGradeLevel(targetClassObj?.name);
+
+              const parallelClasses = availableClasses.filter(c => getGradeLevel(c.name) === targetLevel);
+              const targetClassesToSave = parallelClasses.length > 0 ? parallelClasses : [{ id: selectedClass }];
+
+              const batchId = `tp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+              const createdAt = Date.now();
+
+              const promises = targetClassesToSave.map(cls => 
+                 addDoc(getColRef('objectives'), { 
+                    text: objectiveText, 
+                    classId: cls.id, 
+                    subjectId: selectedSubject, 
+                    batchId,
+                    createdAt 
+                 })
+              );
+
+              await Promise.all(promises);
               setObjectiveText('');
-              showToast("Tujuan Pembelajaran (TP) berhasil ditambah");
+              showToast(`TP berhasil ditambah untuk ${targetClassesToSave.length} kelas paralel (${targetLevel})`);
             } catch (e) { console.error(e); }
           };
 
           const handleDeleteTp = async (id) => {
-            try { await deleteDoc(getDocRef('objectives', id)); showToast("TP dihapus"); } 
+            try { 
+              const targetTp = objectives.find(o => o.id === id);
+              if (targetTp && targetTp.batchId) {
+                 const relatedTps = objectives.filter(o => o.batchId === targetTp.batchId && o.subjectId === selectedSubject);
+                 await Promise.all(relatedTps.map(tp => deleteDoc(getDocRef('objectives', tp.id))));
+                 showToast("TP dihapus dari seluruh kelas paralel");
+              } else {
+                 await deleteDoc(getDocRef('objectives', id)); 
+                 showToast("TP dihapus"); 
+              }
+            } 
             catch (e) { console.error(e); }
           };
 
