@@ -1005,7 +1005,7 @@
 
           const legerData = useMemo(() => {
             if (!selectedClass) return [];
-            return classStudents.map(student => {
+            const rawList = classStudents.map(student => {
               const studentGrades = {};
               let total = 0;
               
@@ -1045,8 +1045,20 @@
               }
               
               return { student, grades: studentGrades, total, average: isMapelLeger ? total : (renderSubjects.length ? (total / renderSubjects.length) : 0) };
-            }).sort((a, b) => b.total - a.total); 
-          }, [selectedClass, selectedSubject, classStudents, grades, renderSubjects, settings, isMapelLeger]);
+            });
+
+            // Hitung peringkat berdasarkan total nilai tertinggi
+            const sortedByTotal = [...rawList].sort((a, b) => b.total - a.total);
+            const withRank = rawList.map(item => ({
+              ...item,
+              rank: sortedByTotal.findIndex(x => x.student.id === item.student.id) + 1
+            }));
+
+            // Jika di Portal Guru, pertahankan urutan alfabet; jika Admin, urut peringkat
+            return currentTeacher 
+              ? withRank.sort((a, b) => (a.student.name || '').localeCompare(b.student.name || ''))
+              : withRank.sort((a, b) => b.total - a.total);
+          }, [selectedClass, selectedSubject, classStudents, grades, renderSubjects, settings, isMapelLeger, currentTeacher]);
 
           const selectedTeacher = isMapelLeger ? teachers?.find(t => (t.assignments||[]).some(a=>a.subjectId === selectedSubject && a.classIds.includes(selectedClass))) : null;
           const subjectObjectives = isMapelLeger ? objectives?.filter(o => o.subjectId === selectedSubject && o.classId === selectedClass).sort((a,b) => (a.createdAt||0) - (b.createdAt||0)) : [];
@@ -1154,7 +1166,7 @@
                               )}
                               {!isMapelLeger && <td className="border border-gray-800 p-2 text-center font-bold bg-gray-50">{row.total.toFixed(0)}</td>}
                               {!isMapelLeger && <td className="border border-gray-800 p-2 text-center font-bold bg-blue-50">{row.average.toFixed(1)}</td>}
-                              <td className="border border-gray-800 p-2 text-center font-bold bg-indigo-50 text-indigo-700">{idx + 1}</td>
+                              <td className="border border-gray-800 p-2 text-center font-bold bg-indigo-50 text-indigo-700">{row.rank}</td>
                             </tr>
                           ))
                         )}
@@ -1351,7 +1363,8 @@
               };
               const targetLevel = getGradeLevel(targetClassObj?.name);
 
-              const parallelClasses = availableClasses.filter(c => getGradeLevel(c.name) === targetLevel);
+              // Berlaku untuk semua kelas paralel pada tingkat yang sama (termasuk kelas guru lain pada mapel yang sama)
+              const parallelClasses = classes.filter(c => getGradeLevel(c.name) === targetLevel);
               const targetClassesToSave = parallelClasses.length > 0 ? parallelClasses : [{ id: selectedClass }];
 
               const batchId = `tp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
@@ -1369,7 +1382,7 @@
 
               await Promise.all(promises);
               setObjectiveText('');
-              showToast(`TP berhasil ditambah untuk ${targetClassesToSave.length} kelas paralel (${targetLevel})`);
+              showToast(`TP berhasil ditambah untuk seluruh ${targetClassesToSave.length} kelas paralel tingkat ${targetLevel}`);
             } catch (e) { console.error(e); }
           };
 
