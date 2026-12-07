@@ -52,9 +52,9 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, getDocs, query, limit, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, getDocs, query, limit, where, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    window.FirebaseAPI = { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, getDocs, query, limit, where };
+    window.FirebaseAPI = { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, getDocs, query, limit, where, writeBatch };
   </script>
 
   <script type="text/babel" data-type="module">
@@ -63,7 +63,7 @@
         clearInterval(initAppInterval);
         
         const { useState, useEffect, useMemo } = React;
-        const { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, getDocs, query, limit, where } = window.FirebaseAPI;
+        const { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, getDocs, query, limit, where, writeBatch } = window.FirebaseAPI;
 
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
           apiKey: "AIzaSyAmlyheyJTeeIkKDP8V_65R3DJfah_ERG8",
@@ -1651,51 +1651,61 @@
              const reader = new FileReader();
              reader.onload = (evt) => {
                 try {
-                   const bstr = evt.target.result;
-                   const wb = XLSX.read(bstr, { type: 'binary' });
+                   const dataBuffer = new Uint8Array(evt.target.result);
+                   const wb = XLSX.read(dataBuffer, { type: 'array' });
                    const wsname = wb.SheetNames[0];
                    const ws = wb.Sheets[wsname];
-                   const data = XLSX.utils.sheet_to_json(ws);
+                   const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
 
-                   if (!data || data.length === 0) {
+                   if (!rows || rows.length === 0) {
                       showToast("File Excel kosong atau format tidak sesuai");
                       return;
                    }
 
                    let maxUploadedCols = 1;
+                   const prefixMap = { tugas: 'Tugas_', keterampilan: 'Keterampilan_', sikap: 'Sikap_', slm: 'Sumatif_Harian_' };
+                   const targetPrefix = prefixMap[mode] || '';
+
+                   // Deteksi semua header kolom pada seluruh baris agar tidak ada kolom yang terlewat
+                   const allHeaders = new Set();
+                   rows.forEach(r => Object.keys(r).forEach(k => allHeaders.add(k.trim())));
+                   const sortedMatchingKeys = Array.from(allHeaders)
+                      .filter(k => targetPrefix && k.toLowerCase().startsWith(targetPrefix.toLowerCase()))
+                      .sort((a, b) => {
+                         const numA = parseInt(a.replace(/\D+/g, '')) || 0;
+                         const numB = parseInt(b.replace(/\D+/g, '')) || 0;
+                         return numA - numB;
+                      });
+
+                   if (sortedMatchingKeys.length > 0) {
+                      maxUploadedCols = sortedMatchingKeys.length;
+                   }
 
                    setTempGrades(prev => {
                       const updated = { ...prev };
-                      data.forEach(row => {
-                         const sId = row['ID_Siswa'] || classStudents.find(s => s.name.trim().toLowerCase() === String(row['Nama_Siswa'] || '').trim().toLowerCase())?.id;
+                      rows.forEach(rawRow => {
+                         // Normalisasi kunci kolom agar tahan terhadap spasi berlebih
+                         const row = {};
+                         Object.keys(rawRow).forEach(k => { row[k.trim()] = rawRow[k]; });
+
+                         const sId = String(row['ID_Siswa'] || '').trim() || classStudents.find(s => s.name.trim().toLowerCase() === String(row['Nama_Siswa'] || '').trim().toLowerCase())?.id;
                          if (sId && updated[sId]) {
                             const sData = { ...updated[sId] };
-                            const keys = Object.keys(row);
                             
                             if (mode === 'sts') {
                                const val = row['Nilai_STS'];
-                               if (val !== undefined && val !== '') sData.sts = Number(val);
+                               sData.sts = (val !== undefined && val !== '') ? Number(val) : '';
                             } else if (mode === 'sas') {
                                const val = row['Nilai_SAS'];
-                               if (val !== undefined && val !== '') sData.sas = Number(val);
-                            } else {
-                               const prefixMap = { tugas: 'Tugas_', keterampilan: 'Keterampilan_', sikap: 'Sikap_', slm: 'Sumatif_Harian_' };
-                               const prefix = prefixMap[mode];
-                               const matchingKeys = keys.filter(k => k.startsWith(prefix)).sort((a,b) => {
-                                  const numA = parseInt(a.replace(prefix, '')) || 0;
-                                  const numB = parseInt(b.replace(prefix, '')) || 0;
-                                  return numA - numB;
+                               sData.sas = (val !== undefined && val !== '') ? Number(val) : '';
+                            } else if (sortedMatchingKeys.length > 0) {
+                               const newArr = [...(sData[mode] || [])];
+                               sortedMatchingKeys.forEach((k, idx) => {
+                                  while (newArr.length <= idx) newArr.push('');
+                                  const cellVal = row[k];
+                                  newArr[idx] = (cellVal !== undefined && cellVal !== '') ? Number(cellVal) : '';
                                });
-
-                               if (matchingKeys.length > 0) {
-                                  maxUploadedCols = Math.max(maxUploadedCols, matchingKeys.length);
-                                  const newArr = [...(sData[mode] || [])];
-                                  matchingKeys.forEach((k, idx) => {
-                                     while(newArr.length <= idx) newArr.push('');
-                                     newArr[idx] = (row[k] !== undefined && row[k] !== '') ? Number(row[k]) : '';
-                                  });
-                                  sData[mode] = newArr;
-                               }
+                               sData[mode] = newArr;
                             }
                             updated[sId] = sData;
                          }
@@ -1707,49 +1717,103 @@
                       setCols(prev => ({ ...prev, [mode]: Math.max(prev[mode], maxUploadedCols) }));
                    }
 
-                   showToast("Nilai berhasil dimuat dari Excel! Klik 'Simpan Nilai' untuk menyimpan permanen.");
+                   showToast("Semua kolom nilai berhasil dimuat dari Excel! Klik 'Simpan Nilai' untuk menyimpan.");
                 } catch (err) {
                    console.error(err);
                    showToast("Gagal membaca file Excel. Pastikan menggunakan template yang disediakan.");
                 }
                 e.target.value = null;
              };
-             reader.readAsBinaryString(file);
+             reader.readAsArrayBuffer(file);
           };
 
           const handleSaveAll = async () => {
             if (!auth.currentUser || !selectedClass || !selectedSubject) return;
             setSaving(true);
             try {
-              const promises = classStudents.map(student => {
+              const batch = writeBatch(db);
+              let changedCount = 0;
+
+              const cleanArr = (arr) => {
+                 if (!arr || !Array.isArray(arr)) return [];
+                 let lastValidIndex = -1;
+                 for(let i=arr.length-1; i>=0; i--) { if(arr[i] !== '' && arr[i] !== null && arr[i] !== undefined) { lastValidIndex = i; break; } }
+                 if (lastValidIndex === -1) return [];
+                 return arr.slice(0, lastValidIndex+1).map(v => (v === '' || v === null || v === undefined) ? null : Number(v));
+              };
+
+              const isSameArray = (a = [], b = []) => {
+                 const cleanA = cleanArr(a);
+                 const cleanB = cleanArr(b);
+                 if (cleanA.length !== cleanB.length) return false;
+                 return cleanA.every((val, idx) => val === cleanB[idx]);
+              };
+
+              classStudents.forEach(student => {
                 const data = tempGrades[student.id];
-                const cleanArr = (arr) => {
-                   let lastValidIndex = -1;
-                   for(let i=arr.length-1; i>=0; i--) { if(arr[i] !== '') { lastValidIndex = i; break; } }
-                   if (lastValidIndex === -1) return [];
-                   return arr.slice(0, lastValidIndex+1).map(v => v === '' ? null : Number(v));
-                };
+                if (!data) return;
 
                 const payload = {
                   studentId: student.id, classId: selectedClass, subjectId: selectedSubject,
                   tugas: cleanArr(data.tugas), keterampilan: cleanArr(data.keterampilan), 
                   sikap: cleanArr(data.sikap), slm: cleanArr(data.slm),
-                  sts: data.sts !== '' ? Number(data.sts) : null,
-                  sas: data.sas !== '' ? Number(data.sas) : null,
+                  sts: (data.sts !== '' && data.sts !== null && data.sts !== undefined) ? Number(data.sts) : null,
+                  sas: (data.sas !== '' && data.sas !== null && data.sas !== undefined) ? Number(data.sas) : null,
                 };
 
-                if (data.id) return updateDoc(getDocRef('grades', data.id), payload);
-                else return addDoc(getColRef('grades'), payload);
+                const existing = localGrades.find(g => g.studentId === student.id);
+
+                if (existing) {
+                   // Smart Save: Hanya tulis ke server jika ada nilai yang berubah
+                   const isUnchanged = 
+                      isSameArray(existing.tugas, payload.tugas) &&
+                      isSameArray(existing.keterampilan, payload.keterampilan) &&
+                      isSameArray(existing.sikap, payload.sikap) &&
+                      isSameArray(existing.slm, payload.slm) &&
+                      (existing.sts ?? null) === payload.sts &&
+                      (existing.sas ?? null) === payload.sas;
+
+                   if (!isUnchanged) {
+                      batch.update(getDocRef('grades', existing.id), payload);
+                      changedCount++;
+                   }
+                } else {
+                   // Smart Save: Jangan buat dokumen baru jika semua nilai masih kosong
+                   const hasAnyValue = 
+                      payload.tugas.length > 0 || 
+                      payload.keterampilan.length > 0 || 
+                      payload.sikap.length > 0 || 
+                      payload.slm.length > 0 || 
+                      payload.sts !== null || 
+                      payload.sas !== null;
+
+                   if (hasAnyValue) {
+                      // Gunakan ID deterministik agar tidak pernah terjadi duplikat dokumen saat koneksi lambat
+                      const deterministicId = `${selectedClass}_${selectedSubject}_${student.id}`;
+                      batch.set(getDocRef('grades', deterministicId), payload, { merge: true });
+                      changedCount++;
+                   }
+                }
               });
 
-              await Promise.all(promises);
+              if (changedCount === 0) {
+                 showToast("Tidak ada perubahan nilai baru untuk disimpan.");
+                 setSaving(false);
+                 return;
+              }
+
+              // Kirim seluruh perubahan dalam 1 paket (Batch Write)
+              await batch.commit();
               
               const qG = query(getColRef('grades'), where('classId', '==', selectedClass), where('subjectId', '==', selectedSubject));
               const snapG = await getDocs(qG);
               setLocalGrades(snapG.docs.map(d => ({id: d.id, ...d.data()})));
                  
-              showToast("Seluruh Nilai Berhasil Disimpan");
-            } catch (e) { console.error(e); }
+              showToast(`Berhasil menyimpan ${changedCount} data nilai siswa dalam 1 paket!`);
+            } catch (e) { 
+               console.error(e); 
+               showToast("Gagal menyimpan ke server. Periksa koneksi internet Anda.");
+            }
             setSaving(false);
           };
 
